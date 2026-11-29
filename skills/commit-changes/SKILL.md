@@ -79,7 +79,22 @@ git add <paths> && git diff --cached --stat && git commit -q -F - <<'EOF' && git
 EOF
 ```
 
-If no commit needs a hunk split, put all the commits in one call.
+If no commit needs a hunk split, put all the commits in one call. To chain
+the commits, end the heredoc line with `&&` and start the next command on the
+line after `EOF`:
+
+```sh
+git add <paths> && git commit -q -F - <<'EOF' &&
+<message>
+EOF
+git add <paths> && git commit -q -F - <<'EOF' && git status --short
+<message>
+EOF
+```
+
+Do not put `\` after `<<'EOF'`. The backslash joins the subject line to the
+command line. The shell then runs the subject as a command, and the commit
+gets only the body.
 
 The `git status --short` at the end shows changes from hooks. If a hook
 changes files, add those changes to the plan.
