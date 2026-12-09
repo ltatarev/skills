@@ -540,6 +540,31 @@ only consumes profiles, it never creates capabilities — opening the workspace 
 Xcode once with automatic signing does create them, which is why that is the
 quick repair.
 
+## `Automatic signing cannot register bundle identifier` / `No profiles for '…' were found`
+
+Xcode Cloud cannot create an App ID. Its automatic signing runs under a
+cloud-managed identity that can make profiles for App IDs that exist, but it
+cannot register a new bundle identifier with Apple. A target added since the
+last green distribution build (a watch app, a new extension) fails here until
+someone registers its App ID by hand.
+
+The misleading part: `xcodebuild-archive.log` ends in `** ARCHIVE SUCCEEDED **`
+and has no `error:` line. The failure is in the export step. Read
+`app-store-export-archive-logs/xcodebuild-export-archive.log` (and the ad-hoc
+and development equivalents, which fail the same way):
+
+```
+error: exportArchive Automatic signing cannot register bundle identifier "com.example.watchkitapp".
+error: exportArchive No profiles for 'com.example.watchkitapp' were found
+** EXPORT FAILED **
+```
+
+Fix: register the id under Certificates, Identifiers & Profiles → Identifiers →
+App IDs, with the same capability assignments the target's `.entitlements`
+claims (none, if it has no entitlements file). Then start the build again. A
+code change is not necessary. Seen on RN 0.88, 2026-12-02, for an
+embedded watchOS app.
+
 ## Build rejected for a duplicate build number
 
 App Store Connect rejects any build reusing a `CFBundleVersion` under the same
