@@ -7,7 +7,8 @@ description: >
   work; or before writing any StyleSheet, translation key, or accessibility
   prop in a React Native project. Covers Unistyles v3 patterns, composing from
   the shared UI kit instead of raw RN primitives, the i18n + a11y procedure,
-  and worklet rules.
+  worklet rules, and how screens behave: loading and empty states, motion on
+  state changes, Reduce Motion, undo versus confirm, and text contrast.
 ---
 
 # Building UI
@@ -159,6 +160,70 @@ orchestrate, fragments section, components present, hooks own logic. A component
 that reaches for `useAppDispatch` or `useAppSelector` has taken on a job that
 belongs to its screen's hook.
 
+## How screens behave
+
+Rules for state changes, loading, emptiness and motion. Each one came from a
+screen that felt broken while it was technically correct. Use the repo's own
+motion tokens and helpers where they exist; where they do not, keep the rule
+and write the smallest code that meets it.
+
+- **Answer every state change.** A tap that selects, toggles, ticks or changes
+  a label or a count gets a short animation (about 200 ms; anything that
+  travels stays under half a second), decided in the same change as the
+  interaction. _Why:_ a one-frame cut makes the user compare two frames to see
+  what their tap did. _Not for:_ typing, scrolling, or a control that mounts
+  already selected — it draws its end state. If an interaction gets no motion,
+  say why in the change.
+- **Animate content in only when it replaces a placeholder the user saw.**
+  The moment a skeleton turns into content, and a pushed screen's list, earn
+  an entrance. _Why:_ with a warm cache the first render is already real
+  content; an entrance on every mount delays it for a flourish. _Not for:_ a
+  tab return, popping back, results updating under a keystroke, or the
+  skeleton's own first paint.
+- **Reveal a page once.** Hold the skeleton until every request the first
+  screen draws from has answered, then fade it out as the page fades in.
+  Anything later goes into a slot that already has its height, or grows from
+  zero height while the content below follows. _Why:_ a page that grows in
+  steps moves text the user has started to read. _Not for:_ paginated feeds
+  — the next page's placeholders appear because the user scrolled to them.
+- **Reduce Motion removes movement and keeps fades.** Spring, slide, parallax
+  and scale-in stop; opacity cross-fades and press feedback stay. Reanimated's
+  `withTiming`/`withSpring` follow the system setting by default and jump to
+  their end value, fades included, so a fade that must stay passes
+  `reduceMotion: ReduceMotion.Never`. Motion driven by a scroll offset, a
+  sensor or navigator options does not follow the setting and must be gated
+  where it is written. Gate with a boolean, not a second render tree,
+  so layout and accessibility stay the same. _Why:_ a fade is the standard
+  replacement for motion, and removing it hides state changes. _Not for:_
+  nothing — every new animation answers to this. Verify on a device with the
+  setting on; unit tests cannot see it.
+- **One empty state for a new account.** When nothing exists yet, a screen of
+  sections shows one panel: what the screen will collect and one action to
+  start. Once anything exists, an empty section shrinks to a single row, and
+  sections keep a fixed order. _Why:_ four empty cards stacked read as four
+  apologies, three of them pointing to the same place. _Not for:_ a screen
+  with one list — its own empty state is the account's.
+- **Do not reorder a list while the user is looking at it.** Hold the order
+  on screen and update rows in place; settle to the true order when the user
+  leaves, backgrounds the app, or changes the sort or filter themselves.
+  _Why:_ a card that jumps under a thumb takes the tap meant for another.
+  _Not for:_ an order the user just asked to change — seeing it move is the
+  point.
+- **Undo before confirm.** For a reversible destructive action (delete a
+  row, remove from a list, archive), do it at once and offer Undo in a toast
+  that stays long enough to reach. Keep a confirm dialog, with a quiet Cancel,
+  for what cannot be taken back: wiping data, deleting an account, a purchase.
+  _Why:_ a dialog on every delete trains people to tap through it. _Not for:_
+  data the app cannot restore — there, say plainly that it is permanent.
+- **Readable text reaches 4.5:1.** Body, secondary and helper text, and text
+  on an accent fill, reach 4.5:1 against every surface they sit on, in every
+  theme, placeholders included. Large text (about 18 pt, or 14 pt bold) may go
+  to 3:1; disabled controls and purely decorative marks are exempt. If one
+  accent cannot be bright on the page and carry white text, use a separate
+  darker token for fills that carry a label. _Why:_ the quietest grey and the
+  brand colour are the usual failures, and they ship to every screen. Check
+  the ratio when you add or change a colour token.
+
 ## Danger zone — never do
 
 - Never `import { StyleSheet } from 'react-native'` — themes break silently.
@@ -180,4 +245,7 @@ belongs to its screen's hook.
 - [ ] Styles use real theme tokens; no color literals or inline styles.
 - [ ] Imports go through module barrels; run `madge` if module imports changed.
 - [ ] Long lists use `FlatList`.
+- [ ] Every state change answers, content enters only after a seen
+      placeholder, and Reduce Motion keeps fades (see "How screens behave").
+- [ ] New or changed text colours reach 4.5:1 on their surfaces.
 - [ ] Optional: `verify` for runtime behavior, `gitmoji` if committing.

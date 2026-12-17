@@ -145,7 +145,7 @@ To make a project auto-prompt teammates to install it, add to that project's
 
 | Skill | What it does |
 | ----- | ------------ |
-| `build-ui` | Authoring JSX to the house standard: Unistyles v3, theme tokens, the shared `theme/ui` kit, i18n + a11y, toast, worklets. |
+| `build-ui` | Authoring JSX to the house standard: Unistyles v3, theme tokens, the shared `theme/ui` kit, i18n + a11y, toast, worklets, and how screens behave (state changes, loading and empty states, Reduce Motion, undo, contrast). |
 | `add-feature` | Scaffolding or extending a `src/modules/` module: anatomy, typed thunks, store registration, persistence consequences, navigation wiring. |
 | `write-tests` | Jest unit tests the house way — detects the repo's unit config, the `.test.ts`-only `testMatch` trap, fixture-builder style. |
 | `validate-change` | Which checks match which change scope, how to baseline pre-existing failures, and the handoff report format. |
