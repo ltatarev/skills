@@ -2,7 +2,7 @@
 
 # 💖 adora-skills
 
-![skills](https://img.shields.io/badge/skills-20-ff69b4?style=flat-square)
+![skills](https://img.shields.io/badge/skills-21-ff69b4?style=flat-square)
 ![version](https://img.shields.io/badge/version-0.9.3-c084fc?style=flat-square)
 ![claude code](https://img.shields.io/badge/Claude%20Code-plugin-d97757?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-64748b?style=flat-square)
@@ -69,9 +69,9 @@ infer.
 - [Claude Code](https://claude.com/claude-code), any version with plugin
   marketplace support. `adora` declares no plugin dependencies, so nothing has
   to be registered before it.
-- Nothing else. The skills are markdown; the three scripted references
-  (`add-widget-target.rb`, `bootsplash-dark.mjs`, `pxdiff.swift`) are invoked only by the
-  skills that carry them.
+- Nothing else. The skills are markdown; the four scripted references
+  (`add-widget-target.rb`, `bootsplash-dark.mjs`, `pxdiff.swift`,
+  `slim-simulator.sh`) are invoked only by the skills that carry them.
 
 ## ⚡ Install
 
@@ -163,6 +163,7 @@ To make a project auto-prompt teammates to install it, add to that project's
 | `bootsplash` | Launch screen across all three surfaces (iOS storyboard, Android night resources, JS overlay), including dark variants without `react-native-bootsplash`'s paid license key. Carries the `bootsplash-dark.mjs` that generates them. |
 | `upgrade-react-native` | Plans and carries out an RN version upgrade: release notes and the real `rn-diff-purge` diff, blocking peer ranges, the SceneDelegate start, stale prebuilt pods, the Yarn age gate, and a two-platform verification. |
 | `xcode-cloud` | Xcode Cloud CI for an RN app: the `ci_post_clone.sh` / `ci_pre_xcodebuild.sh` templates, workflow and TestFlight prerequisites, and a symptom-indexed failure catalogue. Self-documenting — every newly diagnosed failure is routed back into the catalogue or the project's own doc. |
+| `slim-simulators` | Frees disk space held by iOS simulators and keeps their apps and data: wallpaper snapshots, system logs and Siri temp files, with a dry run first. Carries `slim-simulator.sh`. |
 
 **🧠 Thinking**
 
@@ -251,6 +252,7 @@ these encode the house conventions.
     ├── iphone-duo/SKILL.md
     ├── maintain-skills/SKILL.md
     ├── side-insets/        # + references/pxdiff.swift
+    ├── slim-simulators/    # + references/slim-simulator.sh
     ├── ticket-shaping/SKILL.md
     ├── truesheet-usage/    # + references/*.md
     ├── unistyles/          # + references/unistyles.md (full offline docs)
