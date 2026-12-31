@@ -39,7 +39,24 @@ echo "--- Toolchain"
 # The formula links only corepack itself; the yarn shim comes from the
 # `corepack enable` below, so both steps are load-bearing. Only drop it if the
 # repo is on npm and never invokes corepack.
-brew install "$NODE_FORMULA" corepack cocoapods
+#
+# Retried because brew fetches bottles in parallel and remembers any failure: one
+# "Connection reset by peer" from ghcr.io makes it exit 1 even when it goes on to
+# fetch that bottle again and pour everything. Under `set -e` that ends the script
+# right after a log full of successful installs. A second run finds the formulae
+# already installed, only warns about it, and exits 0.
+BREW_INSTALL_ATTEMPTS=3
+for attempt in $(seq 1 "$BREW_INSTALL_ATTEMPTS"); do
+  if brew install "$NODE_FORMULA" corepack cocoapods; then
+    break
+  fi
+  if [ "$attempt" -eq "$BREW_INSTALL_ATTEMPTS" ]; then
+    echo "brew install failed $BREW_INSTALL_ATTEMPTS times; giving up"
+    exit 1
+  fi
+  echo "brew install failed (attempt ${attempt}/${BREW_INSTALL_ATTEMPTS}); retrying in $((attempt * 15))s"
+  sleep "$((attempt * 15))"
+done
 export PATH="$(brew --prefix "$NODE_FORMULA")/bin:$PATH"
 node --version
 pod --version

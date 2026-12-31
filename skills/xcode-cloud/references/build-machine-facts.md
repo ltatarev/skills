@@ -32,7 +32,7 @@ _Observed 24.07.2026 · Xcode 26.5 · RN 0.86_
 
 | Thing | Reality |
 | --- | --- |
-| Architecture | **x86_64** — `/usr/local/Cellar`, not `/opt/homebrew` |
+| Architecture | **arm64** — `/opt/homebrew/Cellar`, `arm64_golden_gate` bottles (observed 31.12.2026). Use `brew --prefix`, never a hardcoded path |
 | Homebrew | present; its `ruby` formula is **already installed and linked** |
 | Node | **absent** — must be installed. `brew install node@NN` for the *current* major resolves through an alias to the unversioned `node`, which is **not** keg-only; only older majors are real keg-only formulae |
 | corepack | **absent, and node does not supply it** — node 25 dropped it from the distribution. It is a separate Homebrew formula, and that formula links only `corepack`; `yarn`/`pnpm` shims appear only after `corepack enable` |
@@ -42,7 +42,8 @@ _Observed 24.07.2026 · Xcode 26.5 · RN 0.86_
 | Repo path | `$CI_PRIMARY_REPOSITORY_PATH` = `/Volumes/workspace/repository` |
 | Xcode | 26.5 (a *newer* Xcode locally is normal — see the exit-65 entry in `failure-catalogue.md`) |
 
-_History: nothing superseded yet. The node and corepack rows were sharpened
+_History: Architecture was x86_64 with `/usr/local/Cellar` on 24.07.2026; arm64 on
+31.12.2026. The other rows were not rechecked then. The node and corepack rows were sharpened
 24.07.2026 after a build died on `corepack: command not found` — the earlier
 "Node absent" row was true but incomplete, which was enough to cost a build._
 
@@ -60,7 +61,7 @@ observation so far.
    network fetch retry.
 5. **The runner arch is not your laptop's arch.** Anything platform-locked —
    `Gemfile.lock` platforms, prebuilt binaries, bottles — has to account for
-   x86_64.
+   both arm64 and x86_64; the runner has been each.
 
 ## Environment variables worth knowing
 

@@ -95,6 +95,29 @@ version. If corepack itself ever goes away, the escape hatch is committing a
 yarn release under `.yarn/releases/` and setting `yarnPath` in `.yarnrc.yml`,
 which removes the dependency entirely.
 
+## `Error: Failed to download resource` during `brew install`, then every formula installs
+
+```
+✘ Bottle simdutf (9.6.0)
+Error: Failed to download resource "simdutf"
+curl: (35) Recv failure: Connection reset by peer
+…
+🍺  /opt/homebrew/Cellar/corepack/0.37.0: 69 files, 576.9KB
+```
+
+The log **ends on a successful install**, which is the misleading part: the last
+line is a beer mug and nothing after it explains the failure. Look higher up for
+the `✘`. Homebrew fetches bottles in parallel and marks the whole run as failed
+when one download fails. It then fetches that bottle again and pours everything,
+but still exits 1, and `set -e` ends post-clone before `node --version` prints.
+
+Not specific to the formula named: any bottle from ghcr.io can be the one that
+resets. Run `brew install` in a retry loop, as `ci_post_clone.sh` does. A second
+run finds the formulae installed, only warns, and exits 0. Do not use
+`|| true`, which also hides an install that really failed.
+
+Observed 31.12.2026.
+
 ## `Error: async hook stack has become corrupted` during install
 
 ```
