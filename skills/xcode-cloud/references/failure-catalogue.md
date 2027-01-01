@@ -78,10 +78,12 @@ node 25 or newer has node, npm, and no corepack at all. A laptop that still
 works is one that got corepack from somewhere else; on Homebrew that is the
 separate `corepack` formula, which is easy to forget you ever installed.
 
-Install it as its own formula alongside node:
+The template now installs the official nodejs.org build of node 22, which still
+bundles corepack. On node 25 or newer, install corepack separately, for example
+from Homebrew:
 
 ```sh
-brew install "$NODE_FORMULA" corepack cocoapods
+brew install corepack cocoapods
 ```
 
 **Both the install and `corepack enable` are load-bearing.** The formula links
@@ -668,3 +670,25 @@ loudly if the variable is unset — the whole failure mode here is that a missin
 value is silent by default at three different layers (Xcode Cloud, the script
 phase, the app's own fallback-to-empty-string reads), so the one layer under
 this repo's control should not add a fourth.
+
+## `dyld: Library not loaded: …/libsimdjson.NN.dylib` from `node --version`
+
+```
+dyld[4217]: Library not loaded: /opt/homebrew/opt/simdjson/lib/libsimdjson.39.dylib
+  Referenced from: … /opt/homebrew/Cellar/node@22/22.24.0/bin/node
+ci_post_clone.sh: line 78:  4217 Abort trap: 6           node --version
+```
+
+Every bottle installed cleanly, and the crash bundle holds only a `node` crash
+report, so it reads as a node bug. It is a Homebrew version mismatch. Homebrew's
+node links to about a dozen other formulae by exact library version, and the
+runner's formula list is a snapshot. Here it had `simdjson` 5.5.0 with a `node@22`
+built for the version before it. Homebrew released the matching rebuild about a
+day later (21 to 22 December 2026).
+
+**A retry does not help**: the same image gives the same broken pair. The library
+name will differ next time, so match on `Library not loaded` and `node`.
+
+Install the official nodejs.org tarball instead, pinned and checked by SHA-256, as
+the template does. It links to nothing outside macOS, and up to node 24 it brings
+corepack too.

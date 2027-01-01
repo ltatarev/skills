@@ -60,7 +60,7 @@ What each answer changes:
 | No `.xcworkspace` | Pods have never been installed here; `pod install` locally first. |
 | Scheme not shared | Xcode Cloud cannot see it. Share it in Xcode and commit `xcshareddata/`. |
 | Package manager | Swap the install block in post-clone (yarn / npm ci / pnpm). |
-| `.nvmrc` / `engines.node` | Sets `NODE_FORMULA`. Mismatching CI and local node is a real source of "works on my machine". |
+| `.nvmrc` / `engines.node` | Sets `NODE_VERSION` and its checksums. Mismatching CI and local node is a real source of "works on my machine". |
 | RN < 0.86 | No prebuilt tarballs — the prefetch loop is a harmless no-op; leave it. |
 | `Pods/` **not** gitignored | Rare, but then post-clone needs no `pod install`. Check before assuming. |
 | Extra targets (widget, share extension) | Each needs its own build number and its own App ID assignments. |

@@ -15,7 +15,8 @@
 #
 # TEMPLATE — three things to check before committing this into a project:
 #   1. IOS_DIR below, if the Xcode project is not in ios/
-#   2. NODE_FORMULA below, against the repo's .nvmrc / engines.node
+#   2. NODE_VERSION and its two checksums below, against the repo's .nvmrc /
+#      engines.node
 #   3. the package-manager block, if the repo is not on yarn
 # Everything else is derived from the repo at run time.
 #
@@ -23,7 +24,10 @@ set -euo pipefail
 
 REPO_ROOT="${CI_PRIMARY_REPOSITORY_PATH:-$(cd "$(dirname "$0")/../.." && pwd)}"
 IOS_DIR="$REPO_ROOT/ios"
-NODE_FORMULA="node@22"
+# Checksums come from https://nodejs.org/dist/v<version>/SHASUMS256.txt.
+NODE_VERSION="22.24.0"
+NODE_SHA256_ARM64="f9ae3f7a1f6b2824904a30a5c9bb0b9cd9ef0d8fbc1f1c9545adaa5bc8f071b8"
+NODE_SHA256_X64="69056ebc84cffca68420333923a49f5add99040b42d3245d72d55f21b0f09322"
 
 cd "$REPO_ROOT"
 
@@ -34,12 +38,38 @@ export HOMEBREW_NO_ENV_HINTS=1
 export LANG=en_US.UTF-8
 
 echo "--- Toolchain"
-# corepack is its own formula because node 25 dropped it from the distribution —
-# node alone gets you "corepack: command not found" the moment yarn is needed.
-# The formula links only corepack itself; the yarn shim comes from the
-# `corepack enable` below, so both steps are load-bearing. Only drop it if the
-# repo is on npm and never invokes corepack.
+# Node is the official nodejs.org build, not Homebrew's. A Homebrew node links to a
+# dozen other formulae by exact library version, and the runner's formula list is a
+# frozen snapshot: when that snapshot falls between a library's release and node's
+# rebuild against it, brew installs a node that cannot start ("dyld: Library not
+# loaded: libsimdjson.39.dylib") and no retry helps. The official binary links to
+# nothing outside macOS, and the version is exactly the one pinned above.
 #
+# It also brings corepack, which a packageManager pin on yarn or pnpm needs. Node 25 dropped
+# corepack from the distribution, so moving NODE_VERSION to 25 or later means
+# installing corepack separately. `brew install yarn` is not a substitute: that
+# formula is yarn 1.x.
+case "$(uname -m)" in
+  arm64) NODE_ARCH="arm64"; NODE_SHA256="$NODE_SHA256_ARM64" ;;
+  x86_64) NODE_ARCH="x64"; NODE_SHA256="$NODE_SHA256_X64" ;;
+  *) echo "error: no node build known for $(uname -m)" >&2; exit 1 ;;
+esac
+NODE_NAME="node-v${NODE_VERSION}-darwin-${NODE_ARCH}"
+# Under $HOME because the build phases still need this node after the script ends.
+NODE_ROOT="$HOME/.ci-node"
+if [ ! -x "$NODE_ROOT/$NODE_NAME/bin/node" ]; then
+  mkdir -p "$NODE_ROOT"
+  node_archive="$NODE_ROOT/$NODE_NAME.tar.xz"
+  curl -fL --retry 5 --retry-all-errors --retry-delay 3 \
+    --connect-timeout 30 --max-time 600 \
+    "https://nodejs.org/dist/v${NODE_VERSION}/${NODE_NAME}.tar.xz" -o "$node_archive"
+  echo "$NODE_SHA256  $node_archive" | shasum -a 256 -c -
+  tar -xJf "$node_archive" -C "$NODE_ROOT"
+  rm -f "$node_archive"
+fi
+export PATH="$NODE_ROOT/$NODE_NAME/bin:$PATH"
+node --version
+
 # Retried because brew fetches bottles in parallel and remembers any failure: one
 # "Connection reset by peer" from ghcr.io makes it exit 1 even when it goes on to
 # fetch that bottle again and pour everything. Under `set -e` that ends the script
@@ -47,7 +77,7 @@ echo "--- Toolchain"
 # already installed, only warns about it, and exits 0.
 BREW_INSTALL_ATTEMPTS=3
 for attempt in $(seq 1 "$BREW_INSTALL_ATTEMPTS"); do
-  if brew install "$NODE_FORMULA" corepack cocoapods; then
+  if brew install cocoapods; then
     break
   fi
   if [ "$attempt" -eq "$BREW_INSTALL_ATTEMPTS" ]; then
@@ -57,8 +87,6 @@ for attempt in $(seq 1 "$BREW_INSTALL_ATTEMPTS"); do
   echo "brew install failed (attempt ${attempt}/${BREW_INSTALL_ATTEMPTS}); retrying in $((attempt * 15))s"
   sleep "$((attempt * 15))"
 done
-export PATH="$(brew --prefix "$NODE_FORMULA")/bin:$PATH"
-node --version
 pod --version
 
 # Build phases run in their own shell that never sees the PATH above, and
