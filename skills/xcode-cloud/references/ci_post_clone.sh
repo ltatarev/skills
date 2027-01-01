@@ -104,7 +104,21 @@ export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 export YARN_TASK_POOL_MODE=async
 corepack enable
 corepack prepare --activate
-yarn install --immutable
+# Yarn before 4.18.1 can crash while it retries a download ("The `onCancel` handler
+# was attached after the promise settled"), which ends the whole process. Packages it
+# already has stay in the cache, so a second run is shorter.
+YARN_INSTALL_ATTEMPTS=3
+for attempt in $(seq 1 "$YARN_INSTALL_ATTEMPTS"); do
+  if yarn install --immutable; then
+    break
+  fi
+  if [ "$attempt" -eq "$YARN_INSTALL_ATTEMPTS" ]; then
+    echo "yarn install failed $YARN_INSTALL_ATTEMPTS times; giving up"
+    exit 1
+  fi
+  echo "yarn install failed (attempt ${attempt}/${YARN_INSTALL_ATTEMPTS}); retrying in $((attempt * 15))s"
+  sleep "$((attempt * 15))"
+done
 # npm:  npm ci
 # pnpm: corepack enable && pnpm install --frozen-lockfile
 
@@ -147,17 +161,18 @@ done
 
 # Hermes is two more tarballs, same shared cache but a different Maven coordinate
 # and the same bare curl in hermes-utils.rb. Its version is not RN's: the podspec
-# reads version.properties and takes the V1 name unless RCT_HERMES_V1_ENABLED=0.
+# reads it from version.properties, under a name that depends on the RN version.
 # A wrong guess only wastes the prefetch — RN verifies the SHA1 of anything it
 # finds cached and re-downloads what fails.
 HERMES_PROPS="$REPO_ROOT/node_modules/react-native/sdks/hermes-engine/version.properties"
 if [ -f "$HERMES_PROPS" ]; then
-  if [ "${RCT_HERMES_V1_ENABLED:-1}" = "0" ]; then
-    HERMES_KEY="HERMES_VERSION_NAME"
-  else
+  # RN 0.86 has a second name for V1 and uses that one. RN 0.87 removed it.
+  HERMES_KEY="HERMES_VERSION_NAME"
+  if [ "${RCT_HERMES_V1_ENABLED:-1}" != "0" ] && grep -q '^HERMES_V1_VERSION_NAME=' "$HERMES_PROPS"; then
     HERMES_KEY="HERMES_V1_VERSION_NAME"
   fi
   HERMES_VERSION="$(sed -n "s/^${HERMES_KEY}=//p" "$HERMES_PROPS" | tr -d '[:space:]')"
+  [ -n "$HERMES_VERSION" ] || echo "warning: no ${HERMES_KEY} in version.properties, so Hermes is not prefetched"
   for build_type in debug release; do
     [ -n "$HERMES_VERSION" ] || continue
     dest="$RN_CACHE_DIR/hermes-ios-${HERMES_VERSION}-${build_type}.tar.gz"

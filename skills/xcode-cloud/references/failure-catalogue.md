@@ -185,10 +185,13 @@ same shared cache, different coordinate
 (`<maven>/com/facebook/hermes/hermes-ios/<ver>/hermes-ios-<ver>-hermes-ios-<type>.tar.gz`,
 cached as `hermes-ios-<ver>-<type>.tar.gz`), same bare curl, this time in
 `sdks/hermes-engine/hermes-utils.rb`. Its version is **not** RN's: the podspec
-reads `sdks/hermes-engine/version.properties` and takes `HERMES_V1_VERSION_NAME`
-unless `RCT_HERMES_V1_ENABLED=0`, in which case `HERMES_VERSION_NAME`. Read that
-file rather than hardcoding — on RN 0.86.0 the two are `250829098.0.14` and
-`0.17.0`, and only the first appears in the URL. Prefetching is safe: a cached
+reads `sdks/hermes-engine/version.properties`. On RN 0.86 it takes
+`HERMES_V1_VERSION_NAME` unless `RCT_HERMES_V1_ENABLED=0`, in which case
+`HERMES_VERSION_NAME`. RN 0.87 removed the V1 name and that switch, so there it is
+always `HERMES_VERSION_NAME`. A script that asks only for the V1 name finds nothing
+on 0.87 and skips Hermes without an error. Read that file rather than hardcoding:
+on RN 0.86.0 the two are `250829098.0.14` and `0.17.0`, and only the first appears
+in the URL; on 0.87.0 the one name is `250829098.0.16`. Prefetching is safe: a cached
 tarball that fails RN's SHA1 check is deleted and re-downloaded, not fatal.
 
 ## The tarball prefetch runs clean, and `pod install` downloads them all again
