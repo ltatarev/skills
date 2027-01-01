@@ -54,6 +54,25 @@ For `repo`, the backlog is one file per ticket under the configured `path`,
 numbered per `filePattern`, picked up by any agent straight from the codebase.
 Create the directory lazily, when the first ticket is written.
 
+A file has no tracker to hold its state, so the `**Status:**` line is the state.
+Start it with exactly one of these, so that a person or a script can sort the
+backlog by it. Details such as the date come after, as in `Shaped · <date>`:
+
+| Status starts with | When |
+| --- | --- |
+| `Idea` | written down, not shaped yet |
+| `Parked` | put aside for now; say why after the date |
+| `Shaped` | shaped and ready to build — what this skill writes |
+| `To do` | ready to build, without a shaping session |
+| `In progress` | someone is building it |
+| `In review` | built, waiting for review or a check on a device |
+| `Done` | merged |
+| `Superseded` | another ticket replaced it; name that ticket after the date |
+
+Do not put another word, an emoji or bold text before it. "Blocked", "Ready" and
+"Shipped" are not on the list: use the nearest one and explain after it. When you
+edit an older ticket whose status starts with something else, correct it.
+
 ## The workflow
 
 ### 1. Listen, then ground
@@ -247,7 +266,8 @@ Rules for the ticket text:
 tracker and the same config file. It moves the ticket to `inProgressStatus` when
 starting and `inReviewStatus` when handing off — for `repo`, that is the
 `**Status:**` line (`In progress · <date>`, then `Done · <date> · <commit>` when
-merged). Shaping sessions that amend an existing ticket bump its date instead of
+merged), always with a first word from the table in "Where the ticket goes".
+Shaping sessions that amend an existing ticket bump its date instead of
 creating a near-duplicate.
 
 ## Adapting to a project that differs

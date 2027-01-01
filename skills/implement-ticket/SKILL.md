@@ -91,7 +91,9 @@ Move the ticket to the configured `inReviewStatus`:
 | --- | --- |
 | `linear` | `save_issue` with the new state (confirm exact names with `list_issue_statuses`) |
 | `notion` | `notion-update-page` setting the configured `statusProperty` |
-| `repo` | edit the ticket file's `**Status:**` line to `In Review · <date>`, per that file's existing convention |
+| `repo` | edit the ticket file's `**Status:**` line to `In review · <date>`; what follows the date can keep that file's convention |
+
+For `repo`, a `**Status:**` line always starts with one of these, whatever the file used before: `Idea`, `Parked`, `Shaped`, `To do`, `In progress`, `In review`, `Done`, `Superseded`. Nothing goes before that word, and details go after it: `In review · <date> · not checked on a device yet`, not `Built, needs a device check`. The same holds if you set the status at another moment, such as `In progress · <date>` when you start or `Done · <date> · <commit>` after the merge.
 
 - Add a brief note on the ticket summarizing what was implemented — a comment for Linear/Notion, an appended section for an in-repo ticket — only if the user has asked for that in the past or the change deviates from the ticket.
 - Summarize for the user: what changed (files + behavior), what tests were added, what was verified, and any assumptions made.
@@ -100,7 +102,7 @@ Move the ticket to the configured `inReviewStatus`:
 ## Danger zone
 
 - **Never hardcode a tracker.** Everything tracker-specific comes from `.claude/ticket-tracker.json`. If the file is missing, ask — do not assume Linear.
-- **Never invent status names.** Read them from the tracker; a `save_issue` with a made-up state silently no-ops or errors.
+- **Never invent status names.** Read them from the tracker; a `save_issue` with a made-up state silently no-ops or errors. For `repo`, use only the words in step 7.
 - **Never write the config from a guess.** The detection heuristics in step 1 produce a *recommendation* for the user to confirm, not an answer.
 - Ticket ID formats differ (`ABC-123`, a Notion page title or URL, `007`). Resolve the argument against the configured tracker rather than pattern-matching it.
 
